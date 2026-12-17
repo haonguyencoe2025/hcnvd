@@ -1157,7 +1157,7 @@ function dtRows(){return S.doituong.filter(function(x){return (DTF.lh==="all"||d
 function dtBtn(attr,cur,x,i){return '<button class="sn'+(cur===x[0]?" on":"")+'" style="--c:'+SNC[i%SNC.length]+'" data-'+attr+'="'+x[0]+'">'+x[1]+' <span class="cnt">'+x[2]+'</span></button>'}
 function dtBar(){var A=S.doituong,lh=[["all","Tất cả",A.length],["dn","Doanh nghiệp",A.filter(function(x){return dtLH(x)==="dn"}).length],["hk","Hộ kinh doanh",A.filter(function(x){return dtLH(x)==="hk"}).length],["cn","Cá nhân",A.filter(function(x){return dtLH(x)==="cn"}).length]],
  ng=[["all","Tất cả ngành",A.length]].concat(DNG.map(function(l){return [l[0],l[1],A.filter(function(x){return dtNG(x,l[0])}).length]})).concat([["khac","Ngành khác",A.filter(dtKhac).length]]);
- return '<div class="snl">Loại hình</div><div class="snb">'+lh.map(function(x,i){return dtBtn("lh",DTF.lh,x,i)}).join("")+'</div><div class="snl">Ngành hàng</div><div class="snb">'+ng.map(function(x,i){return dtBtn("ng",DTF.ng,x,i+3)}).join("")+'</div>'}
+ return '<div class="snl">Loại hình</div><div class="snb lucg dt-lh">'+lh.map(function(x,i){return dtBtn("lh",DTF.lh,x,i)}).join("")+'</div><div class="snl">Ngành hàng</div><div class="snb lucg dt-ng">'+ng.map(function(x,i){return dtBtn("ng",DTF.ng,x,i+3)}).join("")+'</div>'}
 document.addEventListener("click",function(e){var b=e.target.closest("[data-lh],[data-ng]");if(!b)return;if(b.dataset.lh)DTF.lh=b.dataset.lh;if(b.dataset.ng)DTF.ng=b.dataset.ng;render()});
 /* ===== NHẬP DỮ LIỆU HÀNG LOẠT TỪ FILE (Excel, CSV) ===== */
 var IMX={c:null,rows:[],hi:0,map:[],mode:"skip",name:"",busy:false};
@@ -2478,7 +2478,7 @@ var _g7=guide;guide=function(){var h=_g7(),i=h.lastIndexOf("</div>"),a=`<h3>26. 
 <h3>33. Ai đang nghỉ phép</h3>
 <ul><li>Trang chủ tự hiện công chức có ngày hôm nay nằm trong khoảng nghỉ ở <b>Theo dõi nghỉ phép</b>. Hết phép (hoặc giữa hai khoảng ngắt quãng) thì không hiện.</li></ul>
 <h3>34. Mục con trong Đội QLTT</h3>
-<ul><li>Các nút xếp theo lưới, màu theo nhóm: xanh dương (tổ chức, nhân sự), xanh lá (nghiệp vụ), cam (điều hành, tuyên truyền), tím (tài sản).</li></ul>`;return h.slice(0,i)+a+h.slice(i)};
+<ul><li>Các nút xếp theo lưới, màu theo nhóm: xanh dương (tổ chức, nhân sự), xanh lá (nghiệp vụ), cam (điều hành, tuyên truyền), tím (tài sản).</li><li>Tab Cơ sở dữ liệu cũng xếp lưới: Loại hình màu xanh dương, Ngành hàng màu xanh lá.</li></ul>`;return h.slice(0,i)+a+h.slice(i)};
 
 /* ---------- Công chức đang nghỉ phép (trang chủ) ---------- */
 function npNow(){if(!me||me.role==="khach")return "";var d=ymd(new Date()),m={};
@@ -2530,6 +2530,7 @@ setInterval(function(){var m=window.me;if(!m||document.getElementById("chao"))re
 (function(){function fit(){["b1","b2"].forEach(function(c){var e=document.querySelector(".bt ."+c);if(!e||!e.clientWidth)return;e.style.fontSize="";var f=parseFloat(getComputedStyle(e).fontSize);while(e.scrollWidth>e.clientWidth&&f>7){f-=.5;e.style.fontSize=f+"px"}})}
 var w=document.querySelector(".bt");if(w&&window.ResizeObserver)new ResizeObserver(fit).observe(w);window.addEventListener("resize",fit);window.addEventListener("load",fit);if(document.fonts)document.fonts.ready.then(fit);fit()})();
 </script>
+<style>.snb.dt-lh .sn{--c:#1565c0!important}.snb.dt-ng .sn{--c:#2e7d32!important}</style>
 <button id="pwabtn" class="noprint" style="position:fixed;left:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:50;background:#0d47a1;color:#fff;border:0;border-radius:20px;padding:8px 14px;font-weight:700;cursor:pointer">⬇ Cài vào máy tính</button>
 <script>
 (function(){var ev=null,b=document.getElementById("pwabtn"),web=/^https?:/.test(location.protocol);
