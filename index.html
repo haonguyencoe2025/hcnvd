@@ -263,8 +263,10 @@ function dbOf(c){return dbOfX(c)}
 var R={k:"Tuần",d:today(),d2:today(),to:"",cc:""},XH=["Ngày đề xuất","Công chức","Tổ","Địa bàn","Đối tượng","Địa chỉ","Tình trạng"];
 function ymd(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
 function vn(s){return s?s.split("-").reverse().join("/"):""}
+/* Ngày tính kỳ của vụ việc: ngày QĐ xử phạt, chưa có thì ngày kiểm tra */
+function ktD(k){return k.ngayXP||k.ngay||""}
 function range(){return rangeX(R.k,R.d,R.d2)}
-function dstat(dbs,a,b){var ir=function(x){return x&&x>=a&&x<=b},dx=S.kiemtra.filter(function(k){return k.hinhThuc==="Đột xuất"&&ir(k.ngay)&&inDb(dbs,k)}).map(function(k){var d=S.doituong.find(function(x){return x.id===k.dt})||{};return {ngayDeXuat:k.ngay,db:k.db,ten:d.ten||"",diaChi:d.diaChi||"",tinhTrang:d.tinhTrang||""}}),kt=S.kiemtra.filter(function(k){return ir(k.ngay)&&inDb(dbs,k)}),s=function(f){return kt.reduce(function(t,k){return t+(+k[f]||0)},0)};
+function dstat(dbs,a,b){var ir=function(x){return x&&x>=a&&x<=b},dx=S.kiemtra.filter(function(k){return k.hinhThuc==="Đột xuất"&&ir(ktD(k))&&inDb(dbs,k)}).map(function(k){var d=S.doituong.find(function(x){return x.id===k.dt})||{};return {ngayDeXuat:k.ngay,db:k.db,ten:d.ten||"",diaChi:d.diaChi||"",tinhTrang:d.tinhTrang||""}}),kt=S.kiemtra.filter(function(k){return ir(ktD(k))&&inDb(dbs,k)}),s=function(f){return kt.reduce(function(t,k){return t+(+k[f]||0)},0)};
  return {dx:dx,kt:kt,v:[dx.length,kt.length,kt.filter(function(k){return +k.soViPham>0}).length,kt.filter(function(k){return k.xuLy&&k.xuLy!=="Chưa xử lý"&&k.xuLy!=="Không vi phạm"}).length,s("tienPhat"),s("ttGT"),s("thGT")]}}
 function sumv(a){return a.reduce(function(t,v){return t.map(function(x,i){return x+v[i]})},[0,0,0,0,0,0,0])}
 function tvT(k,p){return k[p+"Ten"]?k[p+"Ten"]+(k[p+"SL"]?" – SL: "+k[p+"SL"]:"")+(+k[p+"GT"]?" – "+(+k[p+"GT"]).toLocaleString("vi-VN")+" đ":""):""}
@@ -1655,7 +1657,7 @@ var _dtf=E.doituong.f;
 ADD.taisan="+ Thêm tài sản";ADD.phuongtien="+ Thêm phương tiện";ADD.xeploai="+ Thêm xếp loại, khen thưởng, kỷ luật";ADD.donthu="+ Nhập phản ánh, đơn thư";ADD.phancong="+ Thêm lịch sử phân công";ADD.qtri="";
 TC.qtri="#37474f";
 window.lgVis=function(x){var t=x[0];if(t==="taisan"||t==="phuongtien"||t==="donthu"||t==="nghiphep")return !!me&&me.role!=="khach";if(t==="xeploai")return !!me&&me.role!=="khach";return true};
-var DATEF={kiemtra:"ngay",ketqua:"ngay",tinbai:"ngay",phongsu:"ngay",camket:"ngay",vbdi:"ngayBH",phoihop:"ngay",donthu:"ngayNhan",xeploai:"thoiDiem",khotv:"ngayNhap",nghiphep:"tu",giaoviec:function(r){return String(r.han||"").slice(0,10)},chitieu:function(r){return r.den||r.tu||""}};
+var DATEF={kiemtra:function(r){return ktD(r)},ketqua:"ngay",tinbai:"ngay",phongsu:"ngay",camket:"ngay",vbdi:"ngayBH",phoihop:"ngay",donthu:"ngayNhan",xeploai:"thoiDiem",khotv:"ngayNhap",nghiphep:"tu",giaoviec:function(r){return String(r.han||"").slice(0,10)},chitieu:function(r){return r.den||r.tu||""}};
 function inY(c,r,n){var f=DATEF[c],d=typeof f==="function"?f(r):r[f];if(!d)return true;if(c==="nghiphep")return [d,r.den||d].some(function(x){return String(x).slice(0,4)===String(n.nam)||(x>=n.tu&&x<=n.den)});if(c==="vbdi")return String(d).slice(0,4)===String(n.nam);if(c==="chitieu"&&r.tu&&r.den)return !(r.den<n.tu||r.tu>n.den);return d>=n.tu&&d<=n.den}
 window.yrCur=function(){if(!YRSEL||YRSEL==="all")return null;return NAMC.filter(function(n){return String(n.nam)===String(YRSEL)})[0]||null};
 function autoYr(){var t=today(),n=NAMC.filter(function(x){return t>=x.tu&&t<=x.den})[0];return n?String(n.nam):"all"}
@@ -1817,7 +1819,7 @@ function ktOf(k){var o=[];try{o=JSON.parse(k.cth||"[]")}catch(e){}return Array.i
 function vpK(k){return (+k.soViPham>0)||(+k.tienPhat>0)||(+k.ttGT>0)||(+k.thGT>0)||!!String(k.hanhVi||"").trim()||(k.xuLy&&["Chưa xử lý","Không vi phạm","Nhắc nhở",""].indexOf(k.xuLy)<0)}
 function xlK(k){return !!k.qdxp||(+k.tienPhat>0)||(k.xuLy&&["Phạt hành chính","Tịch thu/tiêu hủy"].indexOf(k.xuLy)>-1)}
 function RWx(c){return (window.RAWS&&RAWS[c])||S[c]||[]}
-window.r27=function(a,b,ccid){var K=RWx("kiemtra").filter(function(k){return k.ngay>=a&&k.ngay<=b&&(!ccid||ccAt(k.db,k.ngay)===ccid)}),v=new Array(77).fill(0),un=0,G={};NH.forEach(function(x){G[x[0]]=[0,0,0,0]});
+window.r27=function(a,b,ccid){var K=RWx("kiemtra").filter(function(k){return ktD(k)>=a&&ktD(k)<=b&&(!ccid||ccAt(k.db,k.ngay)===ccid)}),v=new Array(77).fill(0),un=0,G={};NH.forEach(function(x){G[x[0]]=[0,0,0,0]});
  var cq={"Đã khởi tố":8,"Đang xem xét khởi tố":9,"Chuyển trả để xử lý VPHC":10,"Trình UBND các cấp":11,"Trình Tổng cục trưởng":12,"Chuyển cơ quan khác":13},qt={"Chủ tịch UBND các cấp":14,"Cục trưởng":15};
  v[0]=RWx("camket").filter(function(k){return k.ngay>=a&&k.ngay<=b&&(!ccid||k.cc===ccid)}).length;if(!ccid&&typeof ckSum==="function")v[0]=ckSum(a,b)
  K.forEach(function(k){v[1]+=k.ddn==="Có"?1:0;v[2]++;if(vpK(k))v[3]++;if(xlK(k))v[4]++;if(k.tn&&k.tn!=="Kiểm tra thường xuyên")v[5]++;v[6]+=+k.testNhanh||0;v[7]+=+k.kiemNghiem||0;if(cq[k.chuyenCQ])v[cq[k.chuyenCQ]]++;if(qt[k.qdTQ])v[qt[k.qdTQ]]++;v[76]+=+k.thuLoi||0;
@@ -2302,13 +2304,17 @@ function RWc(c){return (window.RAWS&&RAWS[c])||S[c]||[]}
 var NEWF=[["chuyende","Kế hoạch kiểm tra chuyên đề","n"],["tmdt","TMĐT (vụ)","n"],["attp","ATTP (vụ)","n"],["thuoc","Thuốc lá (vụ)","n"],["shtt","Xâm phạm quyền SHTT (vụ)","n"],["dienhinh","Vụ điển hình","n"],["hoinghi","Hội nghị, tập huấn, tuyên truyền pháp luật","n"]];
 NEWF.forEach(function(f){CTB.push(f)});E.chitieu.f=CTB.slice();
 var HN="Hội nghị, tập huấn, tuyên truyền";KQ.push(HN);OT.push(HN);
-E.kiemtra.f.push(["dienHinh","Vụ điển hình (tính chỉ tiêu thi đua)","s",["","Không","Có"]]);E.kiemtra.f.push(["lvCT","Lĩnh vực tính chỉ tiêu (mỗi vụ chỉ tính 1 lĩnh vực)","s",["","ATTP","Thuốc lá","TMĐT","SHTT","Khác"]]);
+E.kiemtra.f.push(["dienHinh","Vụ điển hình (tự tính theo số tiền, không cần chọn)","s",["","Không","Có"]]);E.kiemtra.f.push(["lvCT","Lĩnh vực tính chỉ tiêu (mỗi vụ chỉ tính 1 lĩnh vực)","s",["","ATTP","Thuốc lá","TMĐT","SHTT","Khác"]]);
 /* chỉ tiêu Đội 3 năm 2027 (file Chỉ tiêu đăng ký thi đua 2027), chia đều cho các tổ */
 var D3T={vu:160,phat:620000000,chuyende:1,tmdt:14,attp:15,thuoc:5,shtt:30,dienhinh:4,tin:12,ps:7,hoinghi:1},TU="2026-12-01",DEN="2027-11-30";
 function splitN(v,n,i){if(v<n)return v;var b=Math.floor(v/n),r=v-b*n;return b+(i<r?1:0)}
 function xlK(k){return !!k.qdxp||(+k.tienPhat>0)||(+k.ttGT>0)||(+k.thGT>0)||!!k.ttTen||!!k.thTen||(k.xuLy&&["Phạt hành chính","Tịch thu/tiêu hủy"].indexOf(k.xuLy)>-1)}
 function cth(k){try{var o=JSON.parse(k.cth||"[]");return Array.isArray(o)?o:[]}catch(e){return []}}
 function txt(k){return nz([k.hanhVi,k.noiDung,k.vbpl,k.ttTen,k.thTen].join(" "))}
+/* Vụ điển hình: tổng tiền phạt + trị giá hàng tịch thu + trị giá hàng buộc tiêu hủy
+   trên 30 triệu đồng; vụ liên quan an toàn thực phẩm (ATTP) trên 20 triệu đồng */
+function dhTong(k){return (+k.tienPhat||0)+(+k.ttGT||0)+(+k.thGT||0)}
+function dienHinhTu(k){var nguong=lvCT(k)==="attp"?2e7:3e7;return dhTong(k)>nguong}
 function lvCT(k){var m={"ATTP":"attp","Thuốc lá":"thuoc","TMĐT":"tmdt","SHTT":"shtt"};if(k.lvCT){return m[k.lvCT]||""}
  var g=cth(k).map(function(r){return r.n}),nd=nz(k.noiDung||""),t=txt(k);
  if(k.tmdt==="Có"||g.indexOf("tmdt")>-1||/thuong mai dien tu|tmdt/.test(t))return "tmdt";
@@ -2317,10 +2323,10 @@ function lvCT(k){var m={"ATTP":"attp","Thuốc lá":"thuoc","TMĐT":"tmdt","SHTT
  if(/thuoc la/.test(t))return "thuoc";if(/thuc pham|attp/.test(t))return "attp";return ""}
 /* tính kết quả của một bản ghi chỉ tiêu */
 window.ctCalc=function(r){var ids=r.kieu==="Tổ"?ccOfTo(r.to):[r.cc],a=r.tu||"0000-01-01",b=r.den||"9999-12-31",
- K=RWc("kiemtra").filter(function(k){return k.ngay&&k.ngay>=a&&k.ngay<=b&&ids.indexOf(ccAt(k.db,k.ngay))>-1}),
+ K=RWc("kiemtra").filter(function(k){return ktD(k)&&ktD(k)>=a&&ktD(k)<=b&&ids.indexOf(ccAt(k.db,k.ngay))>-1}),
  KX=K.filter(xlK),T={vu:KX.length,phat:0,chuyende:0,tmdt:0,attp:0,thuoc:0,shtt:0,dienhinh:0,tin:0,ps:0,ck:0,hoinghi:0,lv:{}},ct={};
  K.forEach(function(k){T.phat+=+k.tienPhat||0});
- KX.forEach(function(k){var f=lvCT(k);if(f)T[f]++;if(k.dienHinh==="Có")T.dienhinh++});
+ KX.forEach(function(k){var f=lvCT(k);if(f)T[f]++;if(dienHinhTu(k))T.dienhinh++});
  K.filter(function(k){return k.hinhThuc==="Kế hoạch chuyên đề"}).forEach(function(k){ct[k.qdkt||k.ngay||k.id]=1});T.chuyende=Object.keys(ct).length;
  RWc("ketqua").filter(function(k){return ids.indexOf(k.cc)>-1&&k.ngay&&k.ngay>=a&&k.ngay<=b}).forEach(function(k){var n=+k.sl||0;T.phat+=+k.phat||0;if(k.loai==="Xử lý vụ việc"){T.vu+=n;if(k.lv)T.lv[k.lv]=(T.lv[k.lv]||0)+n}else if(k.loai===HN)T.hoinghi+=n});
  var inR=function(x){return x.ngay&&x.ngay>=a&&x.ngay<=b&&ids.indexOf(x.cc)>-1};
@@ -2687,6 +2693,46 @@ var w=document.querySelector(".bt");if(w&&window.ResizeObserver)new ResizeObserv
 </script>
 <style>.snb.dt-lh .sn{--c:#1565c0!important}.snb.dt-ng .sn{--c:#2e7d32!important}</style>
 <style>#ccbtn,#ddbtn,#ccyc,#ccreq,#ccreqall,#ccaddoff,[data-ccdel]{font-family:inherit}#ddbtn,#ccyc{font-size:13px;letter-spacing:.3px}#ccbtn{font-size:15px;letter-spacing:.5px}</style>
+<script>
+/* Cảnh báo đối tượng đã bị xử phạt quá 24 tháng (tính theo ngày QĐ xử phạt gần nhất).
+   Quá thời hạn này thì không áp dụng tình tiết tăng nặng tái phạm, cần kiểm tra, xử lý lại. */
+(function(){
+var TT_THANG=12;
+function pad(n){return (n<10?"0":"")+n}
+function ttCut(){var t=new Date(),d=new Date(t.getFullYear(),t.getMonth()-TT_THANG,1);var last=new Date(d.getFullYear(),d.getMonth()+1,0).getDate();d.setDate(Math.min(t.getDate(),last));return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())}
+function ttpList(){
+  var K=(window.RAWS&&RAWS.kiemtra)||S.kiemtra||[],cut=ttCut(),last={},dtMap={},dbNames={};
+  S.doituong.forEach(function(x){dtMap[x.id]=x});
+  K.forEach(function(k){
+    if(!k.dt||!k.ngayXP)return;
+    if(!(k.qdxp||(+k.tienPhat>0)))return;
+    var p=last[k.dt];
+    if(!p||String(k.ngayXP)>String(p.ngayXP))last[k.dt]=k;
+  });
+  var out=[];
+  Object.keys(last).forEach(function(id){
+    var k=last[id],x=dtMap[id];
+    if(!x)return;
+    if(String(k.ngayXP)<cut)out.push({ten:x.ten||"",db:nm("diaban",k.db),qd:k.qdxp||"",ngay:k.ngayXP});
+  });
+  out.sort(function(a,b){return String(a.ngay).localeCompare(String(b.ngay))});
+  return out;
+}
+function ttpBanner(){
+  if(!(tab==="doituong"||tab==="kiemtra"||(tab==="diaban"&&DS==="kiemtra")))return;
+  if(!$("view")||document.getElementById("ttp24"))return;
+  var L=ttpList();if(!L.length)return;
+  var rows=L.slice(0,50).map(function(r,i){return '<tr><td>'+(i+1)+'</td><td>'+esc(r.ten)+'</td><td>'+esc(r.db)+'</td><td>'+esc(r.qd)+'</td><td>'+esc(vn(r.ngay))+'</td></tr>'}).join("");
+  var h='<div id="ttp24" class="bx noprint" style="border-left:5px solid var(--wa);background:var(--wab);color:var(--tx)">'+
+   '<div style="font-weight:700;margin-bottom:6px">⚠ Có '+L.length+' đối tượng đã bị xử phạt quá '+TT_THANG+' tháng (tính theo ngày QĐ xử phạt gần nhất). Các đối tượng này không còn được tính tái phạm, cần tiếp tục kiểm tra, xử lý.</div>'+
+   '<div class="tw"><table><tr><th>STT</th><th>Đối tượng</th><th>Địa bàn</th><th>Số QĐ xử phạt gần nhất</th><th>Ngày QĐ xử phạt</th></tr>'+rows+'</table></div>'+
+   (L.length>50?'<div class="sub" style="margin-top:6px">Hiển thị 50/'+L.length+' đối tượng.</div>':'')+'</div>';
+  $("view").insertAdjacentHTML("afterbegin",h);
+}
+var _rTT=render;
+render=function(){_rTT();try{ttpBanner()}catch(e){}};
+})();
+</script>
 <button id="pwabtn" class="noprint" style="position:fixed;left:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:50;background:#0d47a1;color:#fff;border:0;border-radius:20px;padding:8px 14px;font-weight:700;cursor:pointer">⬇ Cài vào máy tính</button>
 <script>
 (function(){var ev=null,b=document.getElementById("pwabtn"),web=/^https?:/.test(location.protocol);
