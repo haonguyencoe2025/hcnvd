@@ -2719,14 +2719,15 @@ function ttpList(){
   return out;
 }
 function ttpBanner(){
-  if(!(tab==="doituong"||tab==="kiemtra"||(tab==="diaban"&&DS==="kiemtra")))return;
+  if(!((tab==="kiemtra")||(tab==="diaban"&&DS==="kiemtra")))return;
   if(!$("view")||document.getElementById("ttp24"))return;
   var L=ttpList();if(!L.length)return;
   var rows=L.slice(0,50).map(function(r,i){return '<tr><td>'+(i+1)+'</td><td>'+esc(r.ten)+'</td><td>'+esc(r.db)+'</td><td>'+esc(r.qd)+'</td><td>'+esc(vn(r.ngay))+'</td></tr>'}).join("");
-  var h='<div id="ttp24" class="bx noprint" style="border-left:5px solid var(--wa);background:var(--wab);color:var(--tx)">'+
-   '<div style="font-weight:700;margin-bottom:6px">⚠ Có '+L.length+' đối tượng đã bị xử phạt quá '+TT_THANG+' tháng (tính theo ngày QĐ xử phạt gần nhất). Các đối tượng này không còn được tính tái phạm, cần tiếp tục kiểm tra, xử lý.</div>'+
-   '<div class="tw"><table><tr><th>STT</th><th>Đối tượng</th><th>Địa bàn</th><th>Số QĐ xử phạt gần nhất</th><th>Ngày QĐ xử phạt</th></tr>'+rows+'</table></div>'+
-   (L.length>50?'<div class="sub" style="margin-top:6px">Hiển thị 50/'+L.length+' đối tượng.</div>':'')+'</div>';
+  var h='<details id="ttp24" class="bx noprint" style="padding:8px 12px;margin-bottom:10px;border-left:5px solid var(--wa);background:var(--wab);color:var(--tx)">'+
+   '<summary style="cursor:pointer;font-weight:700;list-style-position:inside">⚠ Có '+L.length+' đối tượng đã bị xử phạt quá '+TT_THANG+' tháng – bấm để xem chi tiết</summary>'+
+   '<div style="margin-top:8px;font-size:13px">Tính theo ngày QĐ xử phạt gần nhất. Các đối tượng này không còn được tính tái phạm, cần tiếp tục kiểm tra, xử lý.</div>'+
+   '<div class="tw" style="margin-top:8px"><table><tr><th>STT</th><th>Đối tượng</th><th>Địa bàn</th><th>Số QĐ xử phạt gần nhất</th><th>Ngày QĐ xử phạt</th></tr>'+rows+'</table></div>'+
+   (L.length>50?'<div class="sub" style="margin-top:6px">Hiển thị 50/'+L.length+' đối tượng.</div>':'')+'</details>';
   $("view").insertAdjacentHTML("afterbegin",h);
 }
 var _rTT=render;
