@@ -1928,21 +1928,37 @@ function dtSame(a,b){var strip=function(s){var x=dtToneKey(s),n=dtPlain(x).split
 function dtFind(name,db){if(!dtPlain(name))return null;var a=S.doituong.filter(function(x){return dtSame(x.ten,name)});
  if(db)return a.filter(function(x){return x.db===db})[0]||a.filter(function(x){return !x.db})[0]||null;
  return a.length===1?a[0]:null}
-/* Form lượt kiểm tra: ô đối tượng gõ tay được, có gợi ý từ Cơ sở dữ liệu */
+/* Form lượt kiểm tra: ô đối tượng có 2 chế độ (tìm trong Cơ sở dữ liệu / gõ tay) */
 function dtLabel(x){var d=x.db?nm("diaban",x.db):"";return x.ten+(d?" — "+d:"")}
 var _ofDT=openForm;openForm=function(c,id){var ok=_ofDT(c,id),sel=ok&&c==="kiemtra"?$("f_dt"):null;if(!sel)return ok;
- var cur=S.doituong.filter(function(x){return x.id===sel.value})[0],i=document.createElement("input"),l=document.createElement("datalist");
- i.id="f_dtText";i.type="text";i.setAttribute("list","dl_dtText");i.placeholder="Gõ tên hoặc chọn gợi ý";i.value=cur?dtLabel(cur):"";i.dataset.cu=i.value;i.dataset.id=sel.value;
- l.id="dl_dtText";l.innerHTML=S.doituong.map(function(x){return '<option value="'+esc(dtLabel(x))+'">'}).join("");
- sel.style.display="none";sel.parentNode.appendChild(i);sel.parentNode.appendChild(l);return ok};
-var _svDT=save;save=function(){var i=edit&&edit[0]==="kiemtra"?$("f_dtText"):null;
- if(i&&dbr){var sel=$("f_dt"),v=i.value.replace(/\s+/g," ").trim(),db=($("f_db")||{}).value||"",id="";
-  if(v===i.dataset.cu)id=i.dataset.id;
-  else if(v){var x=S.doituong.filter(function(y){return dtLabel(y)===v})[0]||dtFind(v,db);
+ var cur=S.doituong.filter(function(x){return x.id===sel.value})[0],box=document.createElement("div");
+ box.id="dtBox";box.style.cssText="grid-column:1/-1";
+ box.innerHTML='<div>Đối tượng bị kiểm tra</div><div style="display:flex;gap:6px;margin:4px 0"><button type="button" class="sm" id="dtM1">🔍 Chọn từ cơ sở dữ liệu</button><button type="button" class="sm" id="dtM2">✍ Gõ tay</button></div>'
+  +'<div id="dtP1"><div id="dtChon" style="font-weight:600;margin-bottom:4px"></div><input id="dtTim" type="search" autocomplete="off" placeholder="Tìm theo tên, địa bàn, địa chỉ, số ĐKKD (không cần dấu)" style="width:100%;box-sizing:border-box"><div id="dtKQ" style="max-height:220px;overflow:auto;border:1px solid var(--bd);border-radius:8px;margin-top:4px"></div></div>'
+  +'<div id="dtP2" style="display:none"><input id="dtTay" type="text" autocomplete="off" placeholder="Nhập đầy đủ tên đối tượng" style="width:100%;box-sizing:border-box"></div>';
+ var lb=sel.closest("label");lb.style.display="none";lb.after(box);
+ box.dataset.m="1";box.dataset.cu=cur?cur.ten:"";box.dataset.id=sel.value;$("dtTay").value=box.dataset.cu;
+ var chon=function(){var x=S.doituong.filter(function(y){return y.id===sel.value})[0];$("dtChon").textContent="Đang chọn: "+(x?dtLabel(x):"(chưa chọn)")};
+ var loc=function(){var w=dtPlain($("dtTim").value).split(" ").filter(Boolean),db=($("f_db")||{}).value,
+   a=S.doituong.filter(function(x){var t=dtPlain([dtLabel(x),x.diaChi,x.dkkd].join(" "));return w.every(function(k){return t.indexOf(k)>-1})});
+  a.sort(function(m,n){return (n.db===db)-(m.db===db)||String(m.ten).localeCompare(String(n.ten),"vi")});
+  var kq=$("dtKQ");kq.innerHTML="";a.slice(0,50).forEach(function(x){var b=document.createElement("button");b.type="button";b.textContent=dtLabel(x)+(x.diaChi?" · "+x.diaChi:"");
+   b.style.cssText="display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--bd);background:none;color:var(--tx);padding:7px 9px;cursor:pointer;font:inherit";
+   b.onclick=function(){if(![].some.call(sel.options,function(o){return o.value===x.id}))sel.add(new Option(x.ten,x.id));sel.value=x.id;chon()};kq.appendChild(b)});
+  if(!a.length||a.length>50)kq.insertAdjacentHTML("beforeend",'<div style="padding:7px 9px;color:var(--mu)">'+(a.length?"Còn "+(a.length-50)+" kết quả, hãy gõ thêm để thu hẹp.":"Không tìm thấy. Chuyển sang Gõ tay để nhập.")+'</div>')};
+ var mode=function(m){box.dataset.m=m;$("dtP1").style.display=m==="1"?"":"none";$("dtP2").style.display=m==="2"?"":"none";
+  $("dtM1").style.fontWeight=m==="1"?"700":"400";$("dtM2").style.fontWeight=m==="2"?"700":"400";$("dtM1").style.outline=m==="1"?"2px solid currentColor":"";$("dtM2").style.outline=m==="2"?"2px solid currentColor":""};
+ $("dtM1").onclick=function(){mode("1")};$("dtM2").onclick=function(){mode("2");$("dtTay").focus()};
+ $("dtTim").oninput=loc;if($("f_db"))$("f_db").addEventListener("change",loc);chon();loc();mode("1");return ok};
+var _svDT=save;save=function(){var box=edit&&edit[0]==="kiemtra"?$("dtBox"):null;
+ if(box&&dbr&&box.dataset.m==="2"){var sel=$("f_dt"),v=$("dtTay").value.replace(/\s+/g," ").trim(),db=($("f_db")||{}).value||"",id="";
+  if(!v)return warn("Bạn đang ở chế độ Gõ tay, hãy nhập tên đối tượng.");
+  if(v===box.dataset.cu)id=box.dataset.id;
+  else{var x=dtFind(v,db);
    if(x)id=x.id;else{
     if(!can("add","doituong"))return warn("Tên này chưa có trong Cơ sở dữ liệu và tài khoản không có quyền thêm đối tượng.");
-    var ten=v.split(" — ")[0],org=/(công ty|tnhh|doanh nghiệp|hợp tác xã|cổ phần)/i.test(ten),d={ten:ten,loai:org?"Tổ chức":"Cá nhân/hộ KD",db:db,tinhTrang:"Đang hoạt động",deXuat:"Không",capNhat:today(),by:me.u,ghiChu:"Thêm từ lượt kiểm tra, cần bổ sung thông tin"};
-    if(!org)d.daiDien=ten.replace(/^(Hộ kinh doanh|Hộ KD|HKD|Ông|Bà)\s+/i,"");
+    var org=/(công ty|tnhh|doanh nghiệp|hợp tác xã|cổ phần)/i.test(v),d={ten:v,loai:org?"Tổ chức":"Cá nhân/hộ KD",db:db,tinhTrang:"Đang hoạt động",deXuat:"Không",capNhat:today(),by:me.u,ghiChu:"Thêm từ lượt kiểm tra, cần bổ sung thông tin"};
+    if(!org)d.daiDien=v.replace(/^(Hộ kinh doanh|Hộ KD|HKD|Ông|Bà)\s+/i,"");
     var ref=dbr.collection("doituong").doc();ref.set(d).catch(function(e){warn("Không lưu được đối tượng mới: "+(e&&e.message||e))});id=ref.id;S.doituong.push(Object.assign({id:id},d))}}
   if(id&&![].some.call(sel.options,function(o){return o.value===id}))sel.add(new Option(v,id));
   sel.value=id}
