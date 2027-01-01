@@ -1921,6 +1921,32 @@ async function saveGV(){if(!dbr)return warn("Chưa kết nối được kho dữ
  if(!d.tt)d.tt="Đang thực hiện";delete d.cc;if(me.role==="khach")d.src="khach";
  try{for(var i=0;i<ids.length;i++)await dbr.collection("giaoviec").add(Object.assign({},d,{cc:ids[i]}));warn("");$("form").classList.remove("on");var m=$("msg");if(m){m.textContent="Đã giao việc cho "+ids.length+" người.";m.style.display="block";m.style.background="var(--okb,#dff3e4)";m.style.color="var(--ok,#1d7a42)";setTimeout(function(){m.style.display="none"},7000)}}catch(e){warn("Không lưu được: "+(e&&e.message||e))}}
 var _sv10=save;save=function(){if(edit&&edit[0]==="giaoviec"&&!edit[1]&&$("gvwho")){saveGV();return}if(edit&&edit[0]==="donthu"){saveDon();return}return _sv10.apply(this,arguments)};
+/* ===== Khớp đối tượng: đúng cả họ tên (có dấu), không khớp một phần; ưu tiên đúng địa bàn ===== */
+function dtPlain(s){return String(s==null?"":s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/đ/g,"d").replace(/\s+/g," ").trim().replace(/^(ho kinh doanh|ho kd|hkd|ong|ba) /,"")}
+function dtToneKey(s){var t=/[\u0300\u0301\u0303\u0309\u0323]/g;return String(s==null?"":s).toLowerCase().normalize("NFD").trim().split(/\s+/).map(function(w){return w.replace(t,"")+(w.match(t)||[]).join("")}).join(" ")}
+function dtSame(a,b){var strip=function(s){var x=dtToneKey(s),n=dtPlain(x).split(" ").length;return x.split(" ").slice(-n).join(" ")};return dtPlain(a)===dtPlain(b)&&strip(a)===strip(b)}
+function dtFind(name,db){if(!dtPlain(name))return null;var a=S.doituong.filter(function(x){return dtSame(x.ten,name)});
+ if(db)return a.filter(function(x){return x.db===db})[0]||a.filter(function(x){return !x.db})[0]||null;
+ return a.length===1?a[0]:null}
+/* Form lượt kiểm tra: ô đối tượng gõ tay được, có gợi ý từ Cơ sở dữ liệu */
+function dtLabel(x){var d=x.db?nm("diaban",x.db):"";return x.ten+(d?" — "+d:"")}
+var _ofDT=openForm;openForm=function(c,id){var ok=_ofDT(c,id),sel=ok&&c==="kiemtra"?$("f_dt"):null;if(!sel)return ok;
+ var cur=S.doituong.filter(function(x){return x.id===sel.value})[0],i=document.createElement("input"),l=document.createElement("datalist");
+ i.id="f_dtText";i.type="text";i.setAttribute("list","dl_dtText");i.placeholder="Gõ tên hoặc chọn gợi ý";i.value=cur?dtLabel(cur):"";i.dataset.cu=i.value;i.dataset.id=sel.value;
+ l.id="dl_dtText";l.innerHTML=S.doituong.map(function(x){return '<option value="'+esc(dtLabel(x))+'">'}).join("");
+ sel.style.display="none";sel.parentNode.appendChild(i);sel.parentNode.appendChild(l);return ok};
+var _svDT=save;save=function(){var i=edit&&edit[0]==="kiemtra"?$("f_dtText"):null;
+ if(i&&dbr){var sel=$("f_dt"),v=i.value.replace(/\s+/g," ").trim(),db=($("f_db")||{}).value||"",id="";
+  if(v===i.dataset.cu)id=i.dataset.id;
+  else if(v){var x=S.doituong.filter(function(y){return dtLabel(y)===v})[0]||dtFind(v,db);
+   if(x)id=x.id;else{
+    if(!can("add","doituong"))return warn("Tên này chưa có trong Cơ sở dữ liệu và tài khoản không có quyền thêm đối tượng.");
+    var ten=v.split(" — ")[0],org=/(công ty|tnhh|doanh nghiệp|hợp tác xã|cổ phần)/i.test(ten),d={ten:ten,loai:org?"Tổ chức":"Cá nhân/hộ KD",db:db,tinhTrang:"Đang hoạt động",deXuat:"Không",capNhat:today(),by:me.u,ghiChu:"Thêm từ lượt kiểm tra, cần bổ sung thông tin"};
+    if(!org)d.daiDien=ten.replace(/^(Hộ kinh doanh|Hộ KD|HKD|Ông|Bà)\s+/i,"");
+    var ref=dbr.collection("doituong").doc();ref.set(d).catch(function(e){warn("Không lưu được đối tượng mới: "+(e&&e.message||e))});id=ref.id;S.doituong.push(Object.assign({id:id},d))}}
+  if(id&&![].some.call(sel.options,function(o){return o.value===id}))sel.add(new Option(v,id));
+  sel.value=id}
+ return _svDT.apply(this,arguments)};
 window.hookV10=function(c,id,r){r=r||{};
  if(c==="giaoviec"){var l=$("f_tep");if(!l)return;l.closest("label").style.display="none";try{GVF=JSON.parse(r.tep||"[]")}catch(e){GVF=[]}
   $("form").querySelector(".fg").insertAdjacentHTML("afterend",'<div class="bx" style="margin:8px 0"><b>📎 Tệp đính kèm</b> <span class="sub" style="color:var(--mu)">Word, Excel, PDF, hình ảnh; mỗi tệp dưới 3 MB</span><div id="gvl"></div><input type="file" id="gvi" accept=".doc,.docx,.xls,.xlsx,.pdf,.jpg,.jpeg,.png,.gif,.webp" multiple><div id="gvs" class="sub" style="color:var(--mu);margin-top:4px"></div></div>');gvDraw();
@@ -2124,7 +2150,7 @@ var HT=["dot xuat","ke hoach","ke hoach chuyen de"],ENT=/^(Hộ kinh doanh|HKD|H
 function stripP(n){return nz(n).replace(/^(xa|phuong|thi tran)\s+/,"")}
 function dbId(text,addr){var a=stripP(text),L=S.diaban;if(a){var f=L.filter(function(d){return stripP(d.ten)===a||stripP(d.phuong)===a})[0]||L.filter(function(d){var x=stripP(d.ten);return x.length>=3&&(x.indexOf(a)>-1||a.indexOf(x)>-1)})[0];if(f)return f.id}
  var ad=nz(addr);if(ad){var g=L.filter(function(d){var x=stripP(d.ten);return x.length>=4&&(" "+ad+" ").indexOf(" "+x+" ")>-1})[0];if(g)return g.id}return ""}
-function dtId(name){var k=nz(name);if(!k)return null;var a=S.doituong,r=a.filter(function(x){return nz(x.ten)===k})[0]||a.filter(function(x){var t=nz(x.ten);return t.length>6&&k.length>6&&(t.indexOf(k)>-1||k.indexOf(t)>-1)})[0];return r||null}
+function dtId(name,db){return dtFind(name,db)}
 function lines(v){return T(v).split(/\r?\n/).map(T).filter(Boolean).join("; ")}
 function parse(rows){
  rows=rows.filter(function(r){return r&&r.some(function(x){return T(x)})});var nc=rows.reduce(function(m,r){return Math.max(m,r.length)},0),hi=-1,best=0;
@@ -2212,7 +2238,7 @@ function mkRec(r,P){var g=function(f){return P.map[f]===undefined?"":T(r[P.map[f
  hhRead(g,o);
  if(o.hanhVi||o.tienPhat)o.soViPham=1;
  var did=dbId(dbt,dc);if(did)o.db=did;
- var nm0=g("dt"),x=dtId(nm0);
+ var nm0=g("dt"),x=dtId(nm0,did);
  return {o:o,dbt:dbt,dc:dc,nm:nm0,gt:g("gioiTinh"),dx:x,nd:g("noiDung")}}
 var BUSY=false;
 function show(i,sum,det){var el=i==null?null:document.getElementById("gss_"+i);if(el){el.textContent=sum;el.style.color=/lỗi|Không/.test(sum.slice(0,12))?"var(--er,#9c1c16)":"var(--mu)";var d=document.getElementById("gsd_"+i);if(!d){d=document.createElement("div");d.id="gsd_"+i;d.className="sub";d.style.cssText="white-space:pre-wrap;color:var(--mu);margin-top:6px;font-size:12px;line-height:1.5;width:100%";el.parentNode.parentNode.appendChild(d)}d.textContent=det}else{var m=$("msg");if(m){m.textContent=sum+(det?" Chi tiết: "+det.split("\n").slice(0,6).join(" | "):"");m.style.display="block";m.style.background="var(--okb,#dff3e4)";m.style.color="var(--ok,#1d7a42)";setTimeout(function(){m.style.display="none"},12000)}}}
